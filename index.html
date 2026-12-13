@@ -348,16 +348,18 @@ function toggleTheme() {
   updateThemeUI(light);
 }
 
-if (localStorage.getItem("uzbekTheme") === "light") {
-  document.documentElement.classList.remove("dark");
-  updateThemeUI(true);
-}
-
 function toggleSidebar() {
   const sidebar = document.getElementById("sidebar");
-  if (window.innerWidth < 768) sidebar.classList.toggle("hidden");
-  else { sidebar.classList.toggle("w-0"); sidebar.classList.toggle("p-0"); }
+  if (window.innerWidth < 768) {
+    sidebar.classList.toggle("hidden");
+  } else {
+    sidebar.classList.toggle("w-0");
+    sidebar.classList.toggle("p-0");
+    sidebar.classList.toggle("overflow-hidden");
+    sidebar.classList.toggle("border-none");
+  }
 }
+
 
 function newChat() {
   currentChat = null;
