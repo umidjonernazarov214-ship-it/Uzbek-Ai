@@ -476,24 +476,8 @@ window.addEventListener("DOMContentLoaded", () => {
   }
 });
 
-    stopVoiceRecognition();
-    setOrb("thinking");
-  }
+function addUserMessage(text, image) {
 
-  const typing = document.createElement("div");
-  typing.id = "typing";
-  typing.className = "text-sm text-gray-500";
-  typing.textContent = "Uzbek AI javob tayyorlamoqda...";
-  messages.appendChild(typing);
-
-  try {
-    const res = await fetch('/chat', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ message: text })
-    });
-    const data = await res.json();
-    typing.remove();
 
     const answer = data.reply || ("Xatolik: " + data.error);
     currentChat.messages.push({ role: "ai", text: answer });
