@@ -241,21 +241,15 @@ const messages = document.getElementById("messages");
 const welcome = document.getElementById("welcome");
 const chatArea = document.getElementById("chatArea");
 
-        let chats = JSON.parse(localStorage.getItem("uzbekAiChats") || "[]");
+let chats = JSON.parse(localStorage.getItem("uzbekAiChats") || "[]");
 let currentChat = null;
 let pendingImage = null;
-let voiceEnabled = false;
 let recognition = null;
-
-// OVOZLI REJIM HOLATI
 let voiceModeOn = false;
 let micMuted = false;
-let micDenied = false;
 let voiceBusy = false;
 let voiceRecognition = null;
-let speakId = 0;
 
-// IKONLAR (SVG)
 const ICON_SUN = '<svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4" stroke-width="1.8"/><path stroke-width="1.8" stroke-linecap="round" d="M12 2v2m0 16v2M2 12h2m16 0h2M4.9 4.9l1.4 1.4m11.4 11.4 1.4 1.4m0-14.2-1.4 1.4M6.3 17.7l-1.4 1.4"/></svg>';
 const ICON_MOON = '<svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>';
 const ICON_SPEAKER = '<svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-width="1.8" stroke-linejoin="round" d="M11 5 6 9H2v6h4l5 4V5z"/><path stroke-width="1.8" stroke-linecap="round" d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/></svg>';
@@ -264,28 +258,19 @@ const ICON_MIC_OFF = '<svg class="h-5 w-5" fill="none" stroke="currentColor" vie
 
 function saveChats() {
   localStorage.setItem("uzbekAiChats", JSON.stringify(chats));
-  if (currentChat) {
-    localStorage.setItem("uzbekAiCurrentId", currentChat.id);
-  } else {
-    localStorage.removeItem("uzbekAiCurrentId");
-  }
+  if (currentChat) localStorage.setItem("uzbekAiCurrentId", currentChat.id);
+  else localStorage.removeItem("uzbekAiCurrentId");
 }
 
 function renderHistory() {
   const historyEl = document.getElementById("history");
   historyEl.innerHTML = "";
-
-  // Qadab qo'yilgan (pinned) suhbatlarni tepaga chiqarish
   const sorted = [...chats].sort((a, b) => (b.pinned ? 1 : 0) - (a.pinned ? 1 : 0));
 
   sorted.forEach(chat => {
     const isActive = currentChat && currentChat.id === chat.id;
     const row = document.createElement("div");
-    row.className = `group relative flex items-center justify-between rounded-lg px-3 py-2.5 text-sm transition-colors ${
-      isActive
-        ? "bg-emerald-500/15 font-semibold text-emerald-600 dark:text-emerald-400"
-        : "text-gray-600 hover:bg-gray-200 dark:text-gray-300 dark:hover:bg-[#25262c]"
-    }`;
+    row.className = `group relative flex items-center justify-between rounded-lg px-3 py-2.5 text-sm transition-colors ${isActive ? "bg-emerald-500/15 font-semibold text-emerald-600 dark:text-emerald-400" : "text-gray-600 hover:bg-gray-200 dark:text-gray-300 dark:hover:bg-[#25262c]"}`;
 
     const titleBtn = document.createElement("button");
     titleBtn.className = "flex min-w-0 flex-1 items-center gap-1.5 text-left";
@@ -294,57 +279,40 @@ function renderHistory() {
 
     const dotsBtn = document.createElement("button");
     dotsBtn.className = "ml-1 flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-gray-400 hover:bg-gray-300 hover:text-gray-800 dark:hover:bg-[#32343d] dark:hover:text-white";
-    dotsBtn.title = "Boshqarish";
     dotsBtn.innerHTML = '<svg class="h-4 w-4" fill="currentColor" viewBox="0 0 24 24"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg>';
 
     const menu = document.createElement("div");
     menu.className = "chat-menu hidden absolute right-2 top-10 z-40 w-44 rounded-xl border border-gray-200 bg-white p-1.5 shadow-xl dark:border-[#303139] dark:bg-[#202127]";
 
-    // 1. Qadab qo'yish
     const pinBtn = document.createElement("button");
     pinBtn.className = "flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-xs font-medium text-gray-700 hover:bg-gray-100 dark:text-gray-200 dark:hover:bg-[#2c2d35]";
     pinBtn.innerHTML = `<span>📌</span><span>${chat.pinned ? "Qadashdan olish" : "Qadab qo‘yish"}</span>`;
-    pinBtn.onclick = (e) => {
-      e.stopPropagation();
-      chat.pinned = !chat.pinned;
-      saveChats();
-      renderHistory();
-    };
+    pinBtn.onclick = (e) => { e.stopPropagation(); chat.pinned = !chat.pinned; saveChats(); renderHistory(); };
 
-    // 2. Ulashish
     const shareBtn = document.createElement("button");
     shareBtn.className = "flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-xs font-medium text-gray-700 hover:bg-gray-100 dark:text-gray-200 dark:hover:bg-[#2c2d35]";
     shareBtn.innerHTML = `<span>🔗</span><span>Ulashish</span>`;
     shareBtn.onclick = (e) => {
       e.stopPropagation();
-      const textToShare = chat.messages.map(m => `${m.role === "user" ? "Siz" : "Uzbek AI"}: ${m.text}`).join("\n\n");
-      navigator.clipboard.writeText(textToShare);
+      navigator.clipboard.writeText(chat.messages.map(m => `${m.role === "user" ? "Siz" : "Uzbek AI"}: ${m.text}`).join("\n\n"));
       menu.classList.add("hidden");
-      alert("Suhbat matni nusxalandi! Endi xohlagan joyga yuborishingiz mumkin.");
+      alert("Suhbat matni nusxalandi!");
     };
 
-    // 3. O'chirish
     const delBtn = document.createElement("button");
     delBtn.className = "flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-xs font-medium text-red-500 hover:bg-red-500/10";
     delBtn.innerHTML = `<span>🗑️</span><span>O‘chirish</span>`;
     delBtn.onclick = (e) => {
       e.stopPropagation();
       chats = chats.filter(c => c.id !== chat.id);
-      if (currentChat && currentChat.id === chat.id) {
-        newChat();
-      } else {
-        saveChats();
-        renderHistory();
-      }
+      if (currentChat && currentChat.id === chat.id) newChat();
+      else { saveChats(); renderHistory(); }
     };
 
     menu.append(pinBtn, shareBtn, delBtn);
-
     dotsBtn.onclick = (e) => {
       e.stopPropagation();
-      document.querySelectorAll(".chat-menu").forEach(m => {
-        if (m !== menu) m.classList.add("hidden");
-      });
+      document.querySelectorAll(".chat-menu").forEach(m => { if (m !== menu) m.classList.add("hidden"); });
       menu.classList.toggle("hidden");
     };
 
@@ -365,9 +333,7 @@ function openChat(chat) {
   renderHistory();
 }
 
-document.addEventListener("click", () => {
-  document.querySelectorAll(".chat-menu").forEach(m => m.classList.add("hidden"));
-});
+document.addEventListener("click", () => document.querySelectorAll(".chat-menu").forEach(m => m.classList.add("hidden")));
 
 function updateThemeUI(light) {
   document.getElementById("themeText").textContent = light ? "Tun rejimi" : "Kun rejimi";
@@ -389,12 +355,8 @@ if (localStorage.getItem("uzbekTheme") === "light") {
 
 function toggleSidebar() {
   const sidebar = document.getElementById("sidebar");
-  if (window.innerWidth < 768) {
-    sidebar.classList.toggle("hidden");
-  } else {
-    sidebar.classList.toggle("w-0");
-    sidebar.classList.toggle("p-0");
-  }
+  if (window.innerWidth < 768) sidebar.classList.toggle("hidden");
+  else { sidebar.classList.toggle("w-0"); sidebar.classList.toggle("p-0"); }
 }
 
 function newChat() {
@@ -409,16 +371,10 @@ function newChat() {
 async function sendMessage() {
   const text = input.value.trim();
   if (!text && !pendingImage) return;
-
   welcome.classList.add("hidden");
 
   if (!currentChat) {
-    currentChat = {
-      id: Date.now().toString(),
-      title: text || "Rasm yuborildi",
-      pinned: false,
-      messages: []
-    };
+    currentChat = { id: Date.now().toString(), title: text || "Rasm yuborildi", pinned: false, messages: [] };
     chats.unshift(currentChat);
   }
 
@@ -426,16 +382,11 @@ async function sendMessage() {
   currentChat.messages.push({ role: "user", text, image });
   saveChats();
   renderHistory();
-
   addUserMessage(text, image);
   input.value = "";
   clearImage();
 
-  if (voiceModeOn) {
-    voiceBusy = true;
-    stopVoiceRecognition();
-    setOrb("thinking");
-  }
+  if (voiceModeOn) { voiceBusy = true; stopVoiceRecognition(); setOrb("thinking"); }
 
   const typing = document.createElement("div");
   typing.id = "typing";
@@ -451,46 +402,18 @@ async function sendMessage() {
     });
     const data = await res.json();
     typing.remove();
-
     const answer = data.reply || ("Xatolik: " + data.error);
     currentChat.messages.push({ role: "ai", text: answer });
     saveChats();
     addAIMessage(answer);
-    if (voiceEnabled) speak(answer);
+    if (voiceModeOn) speak(answer);
   } catch (err) {
     typing.remove();
     const errText = "Server bilan aloqa uzildi. Qayta urinib ko‘ring.";
     addAIMessage(errText);
-    if (voiceEnabled) speak(errText);
+    if (voiceModeOn) speak(errText);
   }
 }
-
-// SAHIFA YANGILANGANDA (REFRESH) OXIRGI SUHBATNI QAYTA TIKLASH
-window.addEventListener("DOMContentLoaded", () => {
-  const savedId = localStorage.getItem("uzbekAiCurrentId");
-  const found = chats.find(c => c.id === savedId);
-  if (found) {
-    openChat(found);
-  } else {
-    renderHistory();
-  }
-});
-
-function addUserMessage(text, image) {
-
-
-    const answer = data.reply || ("Xatolik: " + data.error);
-    currentChat.messages.push({ role: "ai", text: answer });
-    addAIMessage(answer);
-    if (voiceEnabled) speak(answer);
-  } catch (err) {
-    typing.remove();
-    const errText = "Server bilan aloqa uzildi. Terminalda 'node server.js' yoniqligini tekshiring.";
-    addAIMessage(errText);
-    if (voiceEnabled) speak(errText);
-  }
-}
-
 
 function addUserMessage(text, image) {
   const row = document.createElement("div");
@@ -519,21 +442,16 @@ function addAIMessage(text) {
   const avatar = document.createElement("div");
   avatar.className = "flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-emerald-600 text-xs font-bold text-white";
   avatar.textContent = "AI";
-
   const content = document.createElement("div");
   content.className = "min-w-0 flex-1";
-
   const name = document.createElement("p");
   name.className = "mb-2 font-bold";
   name.textContent = "Uzbek AI";
-
   const answer = document.createElement("p");
   answer.className = "whitespace-pre-wrap break-words";
   answer.textContent = text;
-
   const actions = document.createElement("div");
   actions.className = "mt-3 flex gap-2";
-
   const copy = document.createElement("button");
   copy.className = "rounded-lg border border-gray-300 px-3 py-1 text-xs text-gray-500 hover:border-emerald-500 dark:border-[#303139]";
   copy.textContent = "Nusxalash";
@@ -549,34 +467,6 @@ function addAIMessage(text) {
   row.append(avatar, content);
   messages.appendChild(row);
   scrollDown();
-}
-
-function generateAnswer(text) {
-  const q = text.toLowerCase();
-
-  if (q.includes("salom") || q.includes("assalomu")) {
-    return "Assalomu alaykum! Uzbek AI platformasiga xush kelibsiz. Sizga qanday yordam bera olaman?";
-  }
-  if (q.includes("html")) {
-    return "HTML veb-sahifaning tuzilishini yaratadi.\n\n```html\n<h1>Salom, dunyo!</h1>\n```";
-  }
-  if (q.includes("javascript") || q.includes("js")) {
-    return "JavaScript veb-saytlarga interaktivlik qo‘shadi.";
-  }
-  if (q.includes("biznes") || q.includes("startap")) {
-    return "Yaxshi startap haqiqiy muammoni hal qiladi. Avval muammoni aniqlang, MVP yarating va foydalanuvchilar fikrini oling.";
-  }
-  return "Savolingizni qabul qildim!\n\nHozirgi Uzbek AI demo rejimida ishlayapti. Haqiqiy AI javoblari uchun backend va AI API ulash kerak.";
-}
-
-function restoreChat(chat) {
-  currentChat = chat;
-  messages.innerHTML = "";
-  welcome.classList.add("hidden");
-  chat.messages.forEach(m => {
-    if (m.role === "user") addUserMessage(m.text, m.image);
-    else addAIMessage(m.text);
-  });
 }
 
 function scrollDown() {
@@ -595,14 +485,12 @@ input.addEventListener("input", () => {
   input.style.height = Math.min(input.scrollHeight, 140) + "px";
 });
 
-// RASMNI CLIPBOARD ORQALI JOYLASH
 function showImage(data, name) {
   pendingImage = data;
   document.getElementById("previewImage").src = data;
   document.getElementById("previewName").textContent = name;
   document.getElementById("imagePreview").classList.remove("hidden");
   document.getElementById("imagePreview").classList.add("flex");
-  if (voiceModeOn) setVoiceStatus("Rasm biriktirildi. Xabar yuborganingizda u ham yuboriladi.");
 }
 
 function clearImage() {
@@ -616,7 +504,10 @@ function clearImage() {
 function readImage(file) {
   if (!file || !file.type.startsWith("image/")) return;
   const reader = new FileReader();
-  reader.onload = () => showImage(reader.result, file.name || "Clipboard rasmi");
+  reader.onload = () => {
+    showImage(reader.result, file.name || "Rasm");
+    saveToLibrary(reader.result, file.name || "Rasm");
+  };
   reader.readAsDataURL(file);
 }
 
@@ -634,7 +525,18 @@ document.addEventListener("paste", e => {
 
 document.getElementById("fileInput").addEventListener("change", e => readImage(e.target.files[0]));
 
-// PROFIL
+function showModal(id) {
+  const m = document.getElementById(id);
+  m.classList.remove("hidden");
+  m.classList.add("flex");
+}
+
+function closeModal(id) {
+  const m = document.getElementById(id);
+  m.classList.add("hidden");
+  m.classList.remove("flex");
+}
+
 function openProfile() {
   const p = JSON.parse(localStorage.getItem("uzbekProfile") || "{}");
   document.getElementById("nameInput").value = p.name || "";
@@ -654,284 +556,156 @@ function saveProfile(e) {
   closeModal("profileModal");
 }
 
-// KUTUBXONA
 let dbPromise = indexedDB.open("UzbekAILibrary", 1);
 dbPromise.onupgradeneeded = () => dbPromise.result.createObjectStore("images", { keyPath: "id", autoIncrement: true });
 
 function saveToLibrary(data, name) {
   dbPromise.onsuccess = () => {
-    const db = dbPromise.result;
-    const tx = db.transaction("images", "readwrite");
+    const tx = dbPromise.result.transaction("images", "readwrite");
     tx.objectStore("images").add({ data, name });
-    tx.oncomplete = renderLibrary;
   };
 }
 
 function openLibrary() {
   showModal("libraryModal");
-  renderLibrary();
-}
-
-function renderLibrary() {
+  const grid = document.getElementById("libraryGrid");
+  grid.innerHTML = "";
   dbPromise.onsuccess = () => {
-    const grid = document.getElementById("libraryGrid");
-    grid.innerHTML = "";
     const tx = dbPromise.result.transaction("images", "readonly");
     const req = tx.objectStore("images").getAll();
     req.onsuccess = () => {
       if (!req.result.length) {
-        grid.innerHTML = '<p class="col-span-full py-10 text-center text-sm text-gray-500">Hozircha rasmlar saqlanmagan.</p>';
+        grid.innerHTML = '<p class="col-span-full py-10 text-center text-sm text-gray-500">Hozircha saqlangan rasmlar yo‘q.</p>';
         return;
       }
-      req.result.reverse().forEach(item => {
-        const card = document.createElement("div");
-        card.className = "overflow-hidden rounded-xl border border-gray-200 dark:border-[#303139]";
+      req.result.forEach(item => {
         const img = document.createElement("img");
         img.src = item.data;
-        img.className = "h-36 w-full cursor-pointer object-cover";
-        img.onclick = () => window.open(item.data, "_blank");
-        const btn = document.createElement("button");
-        btn.className = "w-full p-2 text-xs text-red-500 hover:bg-gray-100 dark:hover:bg-[#25262c]";
-        btn.textContent = "O‘chirish";
-        btn.onclick = () => {
-          const del = dbPromise.result.transaction("images", "readwrite");
-          del.objectStore("images").delete(item.id);
-          del.oncomplete = renderLibrary;
-        };
-        card.append(img, btn);
-        grid.appendChild(card);
+        img.className = "h-32 w-full rounded-xl object-cover border border-gray-200 dark:border-[#303139]";
+        grid.appendChild(img);
       });
     };
   };
 }
 
-function showModal(id) {
-  document.getElementById(id).classList.remove("hidden");
-  document.getElementById(id).classList.add("flex");
+function speak(text) {
+  if (!("speechSynthesis" in window)) return;
+  window.speechSynthesis.cancel();
+  const u = new SpeechSynthesisUtterance(text);
+  u.lang = "uz-UZ";
+  u.onstart = () => { if (voiceModeOn) setOrb("speaking"); };
+  u.onend = () => {
+    voiceBusy = false;
+    if (voiceModeOn && !micMuted) startVoiceRecognition();
+  };
+  window.speechSynthesis.speak(u);
 }
 
-function closeModal(id) {
-  document.getElementById(id).classList.add("hidden");
-  document.getElementById(id).classList.remove("flex");
-}
-
-// OVOZLI YOZISH (oddiy diktovka)
 function toggleDictation() {
-  const API = window.SpeechRecognition || window.webkitSpeechRecognition;
-  if (!API) {
-    alert("Ovozli yozish bu brauzerda qo‘llab-quvvatlanmaydi.");
-    return;
-  }
+  const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SpeechRec) return alert("Brauzeringiz ovozli yozishni qo‘llab-quvvatlamaydi.");
   if (recognition) {
     recognition.stop();
     recognition = null;
     return;
   }
-  recognition = new API();
+  recognition = new SpeechRec();
   recognition.lang = "uz-UZ";
   recognition.onresult = e => {
-    input.value += e.results[0][0].transcript;
+    input.value += (input.value ? " " : "") + e.results[0][0].transcript;
   };
-  recognition.onend = () => recognition = null;
+  recognition.onend = () => { recognition = null; };
   recognition.start();
 }
 
-// =====================================================
-// OVOZLI REJIM (shar + pastki panel)
-// =====================================================
-const voiceModeEl = document.getElementById("voiceMode");
-const orbEl = document.getElementById("orb");
-const voiceStatusEl = document.getElementById("voiceStatus");
-const voiceInput = document.getElementById("voiceInput");
-const voiceMicToggle = document.getElementById("voiceMicToggle");
-
-const STATUS_TEXT = {
-  listening: "Tinglayapman...",
-  thinking: "O‘ylayapman...",
-  speaking: "Gapiryapman...",
-  muted: "Mikrofon o‘chirilgan"
-};
-
-function setVoiceStatus(text) {
-  voiceStatusEl.textContent = text;
-}
-
 function setOrb(state) {
-  if (micMuted && state === "listening") state = "muted";
-  orbEl.className = "orb " + state;
-  setVoiceStatus(STATUS_TEXT[state] || "");
+  const orb = document.getElementById("orb");
+  if (orb) orb.className = "orb " + state;
 }
 
-function updateMicIcon() {
-  voiceMicToggle.innerHTML = micMuted ? ICON_MIC_OFF : ICON_MIC;
+function setVoiceStatus(msg) {
+  const el = document.getElementById("voiceStatus");
+  if (el) el.textContent = msg;
 }
 
 function openVoiceMode() {
   voiceModeOn = true;
-  voiceEnabled = true;
   micMuted = false;
-  micDenied = false;
-  voiceBusy = false;
-  voiceInput.value = "";
-  updateMicIcon();
-  voiceModeEl.classList.remove("hidden");
-  voiceModeEl.classList.add("flex");
-  setOrb("listening");
-  startListening();
+  document.getElementById("voiceMode").classList.remove("hidden");
+  document.getElementById("voiceMode").classList.add("flex");
+  document.getElementById("voiceMicToggle").innerHTML = ICON_MIC;
+  startVoiceRecognition();
 }
 
 function closeVoiceMode() {
   voiceModeOn = false;
-  voiceEnabled = false;
-  voiceBusy = false;
   stopVoiceRecognition();
-  speakId++;
-  if ("speechSynthesis" in window) speechSynthesis.cancel();
-  voiceModeEl.classList.add("hidden");
-  voiceModeEl.classList.remove("flex");
+  window.speechSynthesis?.cancel();
+  document.getElementById("voiceMode").classList.add("hidden");
+  document.getElementById("voiceMode").classList.remove("flex");
 }
 
 function toggleVoiceMic() {
   micMuted = !micMuted;
-  updateMicIcon();
+  document.getElementById("voiceMicToggle").innerHTML = micMuted ? ICON_MIC_OFF : ICON_MIC;
   if (micMuted) {
     stopVoiceRecognition();
     setOrb("muted");
+    setVoiceStatus("Mikrofon o‘chirilgan");
   } else {
-    micDenied = false;
-    if (!voiceBusy) {
-      setOrb("listening");
-      startListening();
-    }
+    startVoiceRecognition();
   }
+}
+
+function startVoiceRecognition() {
+  const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SpeechRec || micMuted || !voiceModeOn) return;
+  stopVoiceRecognition();
+  voiceRecognition = new SpeechRec();
+  voiceRecognition.lang = "uz-UZ";
+  setOrb("listening");
+  setVoiceStatus("Tinglayapman...");
+  voiceRecognition.onresult = e => {
+    input.value = e.results[0][0].transcript;
+    sendMessage();
+  };
+  voiceRecognition.onend = () => {
+    if (voiceModeOn && !micMuted && !voiceBusy) {
+      try { voiceRecognition.start(); } catch {}
+    }
+  };
+  try { voiceRecognition.start(); } catch {}
 }
 
 function stopVoiceRecognition() {
   if (voiceRecognition) {
-    voiceRecognition.onend = null;
-    voiceRecognition.onerror = null;
-    try { voiceRecognition.abort(); } catch {}
+    try { voiceRecognition.stop(); } catch {}
     voiceRecognition = null;
   }
 }
 
-function startListening() {
-  if (!voiceModeOn || micMuted || voiceBusy || micDenied || voiceRecognition) return;
-
-  const API = window.SpeechRecognition || window.webkitSpeechRecognition;
-  if (!API) {
-    setVoiceStatus("Brauzer ovozni tanishni qo‘llamaydi. Matn yozing.");
-    return;
-  }
-
-  const r = new API();
-  r.lang = "uz-UZ";
-  r.interimResults = true;
-  r.continuous = false;
-  let finalText = "";
-
-  r.onresult = e => {
-    let full = "";
-    for (let i = 0; i < e.results.length; i++) full += e.results[i][0].transcript;
-    voiceInput.value = full;
-    if (e.results[e.results.length - 1].isFinal) finalText = full;
-  };
-
-  r.onerror = e => {
-    if (e.error === "not-allowed" || e.error === "service-not-allowed") {
-      micDenied = true;
-      setVoiceStatus("Mikrofonga ruxsat berilmagan. Matn yozing.");
+const voiceInp = document.getElementById("voiceInput");
+if (voiceInp) {
+  voiceInp.addEventListener("keydown", e => {
+    if (e.key === "Enter" && voiceInp.value.trim()) {
+      input.value = voiceInp.value.trim();
+      voiceInp.value = "";
+      sendMessage();
     }
-  };
-
-  r.onend = () => {
-    voiceRecognition = null;
-    if (!voiceModeOn) return;
-    if (finalText.trim()) {
-      submitVoice(finalText.trim());
-    } else if (!micMuted && !voiceBusy && !micDenied) {
-      setTimeout(startListening, 300);
-    }
-  };
-
-  voiceRecognition = r;
-  try {
-    r.start();
-    setOrb("listening");
-  } catch {
-    voiceRecognition = null;
-  }
+  });
 }
 
-function submitVoice(text) {
-  voiceBusy = true;
-  voiceInput.value = "";
-  input.value = text;
-  sendMessage();
-}
-
-// Matn orqali yuborish (Enter)
-voiceInput.addEventListener("keydown", e => {
-  if (e.key === "Enter") {
-    e.preventDefault();
-    const text = voiceInput.value.trim();
-    if (!text && !pendingImage) return;
-    stopVoiceRecognition();
-    voiceBusy = true;
-    voiceInput.value = "";
-    input.value = text;
-    sendMessage();
-  }
-});
-
-// OVOZLI JAVOB
-function speak(text) {
-  if (!("speechSynthesis" in window)) {
-    if (!voiceModeOn) {
-      alert("Brauzeringiz ovozli javobni qo‘llamaydi.");
-    } else {
-      voiceBusy = false;
-      setOrb("listening");
-      startListening();
-    }
-    return;
-  }
-
-  speechSynthesis.cancel();
-  const id = ++speakId;
-  const utterance = new SpeechSynthesisUtterance(text);
-  utterance.lang = "uz-UZ";
-
-  if (voiceModeOn) {
-    utterance.onstart = () => {
-      if (id === speakId && voiceModeOn) {
-        stopVoiceRecognition();
-        setOrb("speaking");
-      }
-    };
-    const done = () => {
-      if (id === speakId && voiceModeOn) {
-        voiceBusy = false;
-        setOrb("listening");
-        startListening();
-      }
-    };
-    utterance.onend = done;
-    utterance.onerror = done;
-  }
-
-  speechSynthesis.speak(utterance);
-}
-
-// PROFILNI YUKLASH
-try {
+window.addEventListener("DOMContentLoaded", () => {
   const p = JSON.parse(localStorage.getItem("uzbekProfile") || "{}");
   if (p.name) {
     document.getElementById("profileName").textContent = p.name;
     document.getElementById("avatar").textContent = p.name[0].toUpperCase();
   }
-} catch {}
+  const savedId = localStorage.getItem("uzbekAiCurrentId");
+  const found = chats.find(c => c.id === savedId);
+  if (found) openChat(found);
+  else renderHistory();
+});
 </script>
-
 </body>
 </html>
