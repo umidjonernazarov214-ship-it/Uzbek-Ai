@@ -228,7 +228,20 @@
     <div class="mb-5 flex items-center justify-between">
       <h2 class="text-xl font-bold">Kutubxona</h2>
       <button onclick="closeModal('libraryModal')" title="Yopish" class="text-gray-500 hover:text-red-500">
-      let chats = JSON.parse(localStorage.getItem("uzbekAiChats") || "[]");
+             <svg class="h-6 w-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-width="2" stroke-linecap="round" d="M6 6l12 12M18 6 6 18"/></svg>
+      </button>
+    </div>
+    <div id="libraryGrid" class="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4"></div>
+  </div>
+</div>
+
+<script>
+const input = document.getElementById("userInput");
+const messages = document.getElementById("messages");
+const welcome = document.getElementById("welcome");
+const chatArea = document.getElementById("chatArea");
+
+        let chats = JSON.parse(localStorage.getItem("uzbekAiChats") || "[]");
 let currentChat = null;
 let pendingImage = null;
 let voiceEnabled = false;
