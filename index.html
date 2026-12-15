@@ -463,6 +463,12 @@ function addUserMessage(text, image) {
     const p = document.createElement("p");
     p.textContent = text;
     bubble.appendChild(p);
+  }
+  row.appendChild(bubble);
+  messages.appendChild(row);
+  scrollDown();
+}
+
 function addAIMessage(text, image) {
   const row = document.createElement("div");
   row.className = "flex gap-3 text-sm leading-7";
