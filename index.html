@@ -352,14 +352,43 @@ function toggleSidebar() {
   const sidebar = document.getElementById("sidebar");
   if (window.innerWidth < 768) {
     sidebar.classList.toggle("hidden");
-  } else {
-    sidebar.classList.toggle("w-0");
-    sidebar.classList.toggle("p-0");
-    sidebar.classList.toggle("overflow-hidden");
-    sidebar.classList.toggle("border-none");
-  }
+
+    function openChat(chat) {
+  currentChat = chat;
+  messages.innerHTML = "";
+  welcome.classList.add("hidden");
+  chat.messages.forEach(m => {
+    if (m.role === "user") addUserMessage(m.text, m.image);
+    else addAIMessage(m.text, m.image);
+  });
+  saveChats();
+  renderHistory();
 }
 
+document.addEventListener("click", () => document.querySelectorAll(".chat-menu").forEach(m => m.classList.add("hidden")));
+
+function updateThemeUI(light) {
+  document.getElementById("themeText").textContent = light ? "Tun rejimi" : "Kun rejimi";
+  document.getElementById("themeIcon").innerHTML = light ? ICON_MOON : ICON_SUN;
+}
+
+function toggleTheme() {
+  const html = document.documentElement;
+  html.classList.toggle("dark");
+  const light = !html.classList.contains("dark");
+  localStorage.setItem("uzbekTheme", light ? "light" : "dark");
+  updateThemeUI(light);
+}
+
+if (localStorage.getItem("uzbekTheme") === "light") {
+  document.documentElement.classList.remove("dark");
+  updateThemeUI(true);
+}
+
+function toggleSidebar() {
+  const sidebar = document.getElementById("sidebar");
+  sidebar.classList.toggle("sidebar-closed");
+}
 
 function newChat() {
   currentChat = null;
@@ -405,9 +434,11 @@ async function sendMessage() {
     const data = await res.json();
     typing.remove();
     const answer = data.reply || ("Xatolik: " + data.error);
-    currentChat.messages.push({ role: "ai", text: answer });
+    const genImg = data.generatedImage || null;
+    currentChat.messages.push({ role: "ai", text: answer, image: genImg });
     saveChats();
-    addAIMessage(answer);
+    addAIMessage(answer, genImg);
+    if (genImg) saveToLibrary(genImg, text);
     if (voiceModeOn) speak(answer);
   } catch (err) {
     typing.remove();
@@ -438,7 +469,7 @@ function addUserMessage(text, image) {
   scrollDown();
 }
 
-function addAIMessage(text) {
+function addAIMessage(text, image) {
   const row = document.createElement("div");
   row.className = "flex gap-3 text-sm leading-7";
   const avatar = document.createElement("div");
@@ -449,52 +480,50 @@ function addAIMessage(text) {
   const name = document.createElement("p");
   name.className = "mb-2 font-bold";
   name.textContent = "Uzbek AI";
+
+  if (image) {
+    const imgBox = document.createElement("div");
+    imgBox.className = "mb-3 overflow-hidden rounded-2xl border border-gray-200 dark:border-[#303139] max-w-md";
+    const img = document.createElement("img");
+    img.src = image;
+    img.alt = "Uzbek AI yaratgan rasm";
+    img.className = "w-full object-cover";
+    imgBox.appendChild(img);
+    content.appendChild(imgBox);
+  }
+
   const answer = document.createElement("p");
   answer.className = "whitespace-pre-wrap break-words";
   answer.textContent = text;
   const actions = document.createElement("div");
-  actions.className = "mt-3 flex gap-2";
+  actions.className = "mt-3 flex flex-wrap gap-2";
   const copy = document.createElement("button");
   copy.className = "rounded-lg border border-gray-300 px-3 py-1 text-xs text-gray-500 hover:border-emerald-500 dark:border-[#303139]";
   copy.textContent = "Nusxalash";
   copy.onclick = () => navigator.clipboard.writeText(text);
-
   const listen = document.createElement("button");
   listen.className = "inline-flex items-center gap-1.5 rounded-lg border border-gray-300 px-3 py-1 text-xs text-gray-500 hover:border-emerald-500 dark:border-[#303139]";
   listen.innerHTML = ICON_SPEAKER + "<span>Eshitish</span>";
   listen.onclick = () => speak(text);
-
   actions.append(copy, listen);
+
+  if (image) {
+    const dl = document.createElement("a");
+    dl.href = image;
+    dl.target = "_blank";
+    dl.download = "uzbek-ai-rasm.jpg";
+    dl.className = "rounded-lg border border-emerald-500/40 bg-emerald-500/10 px-3 py-1 text-xs font-medium text-emerald-600 hover:bg-emerald-500/20 dark:text-emerald-400";
+    dl.textContent = "Rasmni ochish / Yuklab olish";
+    actions.appendChild(dl);
+  }
+
   content.append(name, answer, actions);
   row.append(avatar, content);
   messages.appendChild(row);
   scrollDown();
 }
 
-function scrollDown() {
-  setTimeout(() => chatArea.scrollTop = chatArea.scrollHeight, 50);
-}
-
-input.addEventListener("keydown", e => {
-  if (e.key === "Enter" && !e.shiftKey) {
-    e.preventDefault();
-    sendMessage();
-  }
-});
-
-input.addEventListener("input", () => {
-  input.style.height = "auto";
-  input.style.height = Math.min(input.scrollHeight, 140) + "px";
-});
-
-function showImage(data, name) {
-  pendingImage = data;
-  document.getElementById("previewImage").src = data;
-  document.getElementById("previewName").textContent = name;
-  document.getElementById("imagePreview").classList.remove("hidden");
-  document.getElementById("imagePreview").classList.add("flex");
-}
-
+    
 function clearImage() {
   pendingImage = null;
   document.getElementById("imagePreview").classList.add("hidden");
