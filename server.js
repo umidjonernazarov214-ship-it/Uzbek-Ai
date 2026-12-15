@@ -22,6 +22,21 @@ function toNewAlphabet(text) {
 app.post('/chat', async (req, res) => {
   try {
     const { message } = req.body;
+    const isImageReq = /(rasm|rasim|surat|süret|chiz|çiz|yarat)/i.test(message);
+
+    if (isImageReq) {
+      const promptRes = await ai.models.generateContent({
+        model: 'gemini-3.5-flash-lite',
+        contents: `Translate this image request into a detailed English image generation prompt (return ONLY the English prompt, nothing else): "${message}"`
+      });
+      const engPrompt = encodeURIComponent((promptRes.text || message).trim());
+      const seed = Math.floor(Math.random() * 100000);
+          const baseHost = "https://image." + "pollinations.ai/prompt/";
+      const imageUrl = baseHost + engPrompt + "?width=1024&height=1024&nologo=true&seed=" + seed;
+        reply: toNewAlphabet("Mana, siz sörağan rasm tayyor! Uni yuklab olişingiz yoki Kutubxonadan topişingiz mumkin."),
+        generatedImage: imageUrl
+      });
+    }
 
     const now = new Date();
     const uzDate = now.toLocaleDateString('uz-UZ', {
@@ -38,7 +53,7 @@ app.post('/chat', async (req, res) => {
     });
 
     const response = await ai.models.generateContent({
-     model: 'gemini-3.5-flash-lite',
+      model: 'gemini-3.5-flash-lite',
       contents: message,
       config: {
         systemInstruction: `Sen Uzbek AI yordamçisan. Har doim faqat sof özbek tilida va yangi alifbo harflari bilan javob ber: "G‘ g‘" örniga "Ğ ğ", "O‘ o‘" örniga "Ö ö", "Sh sh" örniga "Ş ş", "Ch ch" örniga "Ç ç" harflarini işlat (masalan: Özbekiston, Ğalaba, Şahar, Çiroyli). Heç qaçon rusça söz işlatma. Hozir Toşkent vaqti bilan sana: ${uzDate}, soat: ${uzTime}.`
@@ -51,6 +66,7 @@ app.post('/chat', async (req, res) => {
     res.status(500).json({ error: error.message });
   }
 });
+
 
 const PORT = process.env.PORT || 1000;
 app.listen(PORT, () => console.log('Server ulandi: ' + PORT));
