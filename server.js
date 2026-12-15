@@ -11,18 +11,46 @@ app.use(express.static('.'));
 
 const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY });
 
+function toNewAlphabet(text) {
+  return text
+    .replace(/G['‘’`ʻ]/g, 'Ğ').replace(/g['‘’`ʻ]/g, 'ğ')
+    .replace(/O['‘’`ʻ]/g, 'Ö').replace(/o['‘’`ʻ]/g, 'ö')
+    .replace(/SH/g, 'Ş').replace(/Sh/g, 'Ş').replace(/sh/g, 'ş')
+    .replace(/CH/g, 'Ç').replace(/Ch/g, 'Ç').replace(/ch/g, 'ç');
+}
+
 app.post('/chat', async (req, res) => {
   try {
     const { message } = req.body;
-    const response = await ai.models.generateContent({
-    model: 'gemini-3.5-flash-lite',
-      contents: message
+
+    const now = new Date();
+    const uzDate = now.toLocaleDateString('uz-UZ', {
+      timeZone: 'Asia/Tashkent',
+      year: 'numeric',
+      month: 'long',
+      day: 'numeric',
+      weekday: 'long'
     });
-    res.json({ reply: response.text });
+    const uzTime = now.toLocaleTimeString('uz-UZ', {
+      timeZone: 'Asia/Tashkent',
+      hour: '2-digit',
+      minute: '2-digit'
+    });
+
+    const response = await ai.models.generateContent({
+      model: 'gemini-2.5-flash-lite',
+      contents: message,
+      config: {
+        systemInstruction: `Sen Uzbek AI yordamçisan. Har doim faqat sof özbek tilida va yangi alifbo harflari bilan javob ber: "G‘ g‘" örniga "Ğ ğ", "O‘ o‘" örniga "Ö ö", "Sh sh" örniga "Ş ş", "Ch ch" örniga "Ç ç" harflarini işlat (masalan: Özbekiston, Ğalaba, Şahar, Çiroyli). Heç qaçon rusça söz işlatma. Hozir Toşkent vaqti bilan sana: ${uzDate}, soat: ${uzTime}.`
+      }
+    });
+
+    const finalReply = toNewAlphabet(response.text || "");
+    res.json({ reply: finalReply });
   } catch (error) {
     res.status(500).json({ error: error.message });
   }
 });
 
-const PORT = process.env.PORT || 3000;
+const PORT = process.env.PORT || 1000;
 app.listen(PORT, () => console.log('Server ulandi: ' + PORT));
