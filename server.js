@@ -38,7 +38,7 @@ app.post('/chat', async (req, res) => {
     });
 
     const response = await ai.models.generateContent({
-      model: 'gemini-2.5-flash-lite',
+     model: 'gemini-3.5-flash-lite',
       contents: message,
       config: {
         systemInstruction: `Sen Uzbek AI yordamçisan. Har doim faqat sof özbek tilida va yangi alifbo harflari bilan javob ber: "G‘ g‘" örniga "Ğ ğ", "O‘ o‘" örniga "Ö ö", "Sh sh" örniga "Ş ş", "Ch ch" örniga "Ç ç" harflarini işlat (masalan: Özbekiston, Ğalaba, Şahar, Çiroyli). Heç qaçon rusça söz işlatma. Hozir Toşkent vaqti bilan sana: ${uzDate}, soat: ${uzTime}.`
