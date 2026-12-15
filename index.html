@@ -520,31 +520,6 @@ function addAIMessage(text, image) {
   content.append(name, answer, actions);
   row.append(avatar, content);
   messages.appendChild(row);
-  scrollDown();
-}
-
-  answer.textContent = text;
-  const actions = document.createElement("div");
-  actions.className = "mt-3 flex flex-wrap gap-2";
-  const copy = document.createElement("button");
-  copy.className = "rounded-lg border border-gray-300 px-3 py-1 text-xs text-gray-500 hover:border-emerald-500 dark:border-[#303139]";
-  copy.textContent = "Nusxalash";
-  copy.onclick = () => navigator.clipboard.writeText(text);
-  const listen = document.createElement("button");
-  listen.className = "inline-flex items-center gap-1.5 rounded-lg border border-gray-300 px-3 py-1 text-xs text-gray-500 hover:border-emerald-500 dark:border-[#303139]";
-  listen.innerHTML = ICON_SPEAKER + "<span>Eshitish</span>";
-  listen.onclick = () => speak(text);
-  actions.append(copy, listen);
-
-  if (image) {
-    const dl = document.createElement("a");
-    dl.href = image;
-    dl.target = "_blank";
-    dl.download = "uzbek-ai-rasm.jpg";
-    dl.className = "rounded-lg border border-emerald-500/40 bg-emerald-500/10 px-3 py-1 text-xs font-medium text-emerald-600 hover:bg-emerald-500/20 dark:text-emerald-400";
-    dl.textContent = "Rasmni ochish / Yuklab olish";
-    actions.appendChild(dl);
-  }
 
   content.append(name, answer, actions);
   row.append(avatar, content);
